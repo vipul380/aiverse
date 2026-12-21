@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIVerse | AI Video Tools</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151e35;--muted:#aab5d1;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f2f3ff;font:16px Arial,sans-serif}
+main{max-width:1080px;margin:auto;padding:22px}.brand{font-size:26px;font-weight:bold}.brand span{color:var(--accent)}
+h1{font-size:clamp(30px,6vw,48px);margin:42px 0 8px}p{color:var(--muted);line-height:1.5}
+input{width:100%;padding:15px;margin:18px 0;background:#111a30;color:white;border:1px solid #34405e;border-radius:12px;font-size:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.filters button{padding:9px 15px;border-radius:25px;border:1px solid #34405e;background:var(--card);color:white}.filters .on{background:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+.card{background:var(--card);border:1px solid #293653;border-radius:15px;padding:18px;display:flex;flex-direction:column;min-height:205px}
+.tag{font-size:12px;background:#30285c;padding:5px 9px;border-radius:20px;width:max-content}.tag.Paid{background:#49351e}.tag.Free{background:#173d35}
+.card h2{margin:12px 0 0}.card p{font-size:14px}.buttons{display:flex;gap:8px;margin-top:auto}
+a, .buttons button{flex:1;text-align:center;padding:10px;border-radius:9px;background:#293653;color:white;text-decoration:none;border:0}
+a.primary{background:var(--accent)}.notice{margin:24px 0;padding:14px;background:#111a30;border:1px solid #293653;border-radius:12px;font-size:13px;color:var(--muted)}
+dialog{max-width:500px;width:90%;background:var(--card);color:white;border:1px solid #465174;border-radius:15px}dialog::backdrop{background:#000b}dialog p,dialog li{color:var(--muted)}
+</style></head><body><main>
+<div class="brand">AI<span>Verse</span></div>
+<h1>Find the right AI video tool.</h1><p>Discover AI video generators and compare their plan types, features and free-use information.</p>
+<input id="q" placeholder="Search AI video tools..." aria-label="Search tools">
+<div class="filters"><button class="on" data-f="All">All tools</button><button data-f="Free">Free</button><button data-f="Freemium">Freemium</button><button data-f="Paid">Paid</button></div>
+<section class="grid" id="grid"></section>
+<div class="notice"><b>Note:</b> Free credits, watermarks, export quality and usage limits can change by country and over time. The information below is introductory. Always check the official website and pricing page before signing up.</div>
+<p style="text-align:center;font-size:12px">© 2026 AIVerse · Discover. Compare. Create.</p>
+</main>
+<dialog id="modal"><button onclick="document.getElementById('modal').close()">Close ✕</button><div id="detail"></div></dialog>
+<script>
+const data=[
+["Runway","Freemium","AI video generation and editing tools.","https://runwayml.com/","A limited free option may be available; credits and features can change.",["Creative generation and editing features","Useful for advanced creative workflows"],["Free usage is limited","Some features require a paid plan"]],
+["Pika","Freemium","Create and transform short videos with AI effects.","https://pika.art/","Free access or credits may be offered; check current plan details.",["Simple creative workflow","Made for short video ideas"],["Usage and export limits may apply","Features vary by plan"]],
+["Adobe Firefly","Freemium","Generative AI tools for images, video and creative workflows.","https://firefly.adobe.com/","Limited generative credits may be available; availability can vary.",["Part of Adobe's creative ecosystem","Useful for creative production"],["Credits may be limited","Some features require a subscription"]],
+["Canva","Freemium","Beginner-friendly design platform with AI-assisted video features.","https://www.canva.com/","Some AI features may be available with free-plan limits.",["Easy-to-use editor","Design and video tools together"],["Some AI features are paid","Limits vary by feature"]],
+["Google Flow","Paid","AI filmmaking experience for creating cinematic scenes.","https://labs.google/flow/about","Access and usage depend on Google's current eligibility and plan terms.",["Designed for cinematic storytelling","Google creative AI ecosystem"],["Availability may vary by region","Usage terms can change"]],
+["PixVerse","Freemium","AI video creation from text and images.","https://pixverse.ai/","Free credits or limited use may be offered; verify current limits.",["Text-to-video and image-to-video","Quick creative experiments"],["Credits and queue priority may be limited","Plan features can change"]],
+["Luma Dream Machine","Freemium","Generate videos from text prompts and images.","https://lumalabs.ai/dream-machine","Limited generations may be available depending on the current plan.",["Useful for visual storytelling","Prompt-based creation"],["Generation limits may apply","More usage may require payment"]],
+["Kling AI","Freemium","AI video generation with text and image workflows.","https://klingai.com/","Free credits or access may be offered; check current account terms.",["Text-to-video and image-to-video","Creative motion generation"],["Credits and wait times may vary","Availability differs by region"]],
+["Hailuo AI","Freemium","AI video generation from prompts and images.","https://hailuoai.video/","A limited free option may be offered; confirm current details.",["Prompt-based video creation","Useful for short clips"],["Daily or credit limits may apply","Paid use may be needed for heavier use"]]
+];
+let filter="All";
+function render(){let q=document.getElementById("q").value.toLowerCase();let rows=data.filter(x=>(filter==="All"||x[1]===filter)&&(x[0]+" "+x[2]).toLowerCase().includes(q));document.getElementById("grid").innerHTML=rows.length?rows.map(x=>`<article class="card"><span class="tag ${x[1]}">${x[1]}</span><h2>${x[0]}</h2><p>${x[2]}</p><div class="buttons"><a class="primary" href="${x[3]}" target="_blank" rel="noopener">Official website ↗</a><button onclick="show('${x[0]}')">Details</button></div></article>`).join(""):"<p>No tools found. Try another search.</p>"}
+function show(name){let x=data.find(v=>v[0]===name);document.getElementById("detail").innerHTML=`<h2>${x[0]}</h2><p>${x[2]}</p><h3>Free plan / usage</h3><p>${x[4]}</p><h3>Pros</h3><ul>${x[5].map(v=>`<li>${v}</li>`).join("")}</ul><h3>Things to consider</h3><ul>${x[6].map(v=>`<li>${v}</li>`).join("")}</ul><p><a href="${x[3]}" target="_blank">Visit official website</a></p>`;document.getElementById("modal").showModal()}
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-f]").forEach(v=>v.classList.remove("on"));b.classList.add("on");filter=b.dataset.f;render()});
+document.getElementById("q").addEventListener("input",render);render();
+</script></body></html>
