@@ -97,41 +97,70 @@ const tools=[
 ["Replit","Coding","Freemium","🚀","Online development environment with AI-assisted app building.",["Build apps","Online IDE"],"https://replit.com"],
 ["v0","Coding","Freemium","⚡","AI-assisted interface and web app generation.",["UI generation","Web apps"],"https://v0.dev"]
 ].map(([name,cat,plan,icon,desc,tags,url])=>({name,cat,plan,icon,desc,tags,url}));
-let activeCat="All";const grid=document.getElementById("grid"),search=document.getElementById("search"),plan=document.getElementById("plan");
 
-let currentReviewTool = null;
-let selectedStars = 0;
-function reviewKey(i){return "aiverse_reviews_tool_"+i}
-function getReviews(i){try{return JSON.parse(localStorage.getItem(reviewKey(i))||"[]")}catch(e){return []}}
-function renderReviews(i){
- const reviews=getReviews(i);
- const avg=reviews.length?(reviews.reduce((s,r)=>s+r.stars,0)/reviews.length).toFixed(1):"—";
- document.getElementById("reviewAverage").textContent=avg==="—"?avg:"★ "+avg+"/5";
- document.getElementById("reviewCount").textContent=reviews.length+(reviews.length===1?" rating":" ratings");
- document.getElementById("reviewList").innerHTML=reviews.slice(-4).reverse().map(r=>`<div class="review-item"><b>${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</b><div>${escapeReview(r.text||"Rating only")}</div></div>`).join("");
-}
-function escapeReview(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function setSelectedStars(n){
- selectedStars=n;
- document.querySelectorAll("#starPicker button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.star)<=n));
-}
-document.querySelectorAll("#starPicker button").forEach(b=>b.addEventListener("click",()=>setSelectedStars(Number(b.dataset.star))));
-document.getElementById("submitReview").addEventListener("click",()=>{
- const msg=document.getElementById("reviewMessage");
- if(currentReviewTool===null)return;
- if(!selectedStars){msg.textContent="Please select a star rating first.";return}
- const text=document.getElementById("reviewText").value.trim();
- if(text.length>400){msg.textContent="Please keep your review under 400 characters.";return}
- try{
-  const reviews=getReviews(currentReviewTool);
-  reviews.push({stars:selectedStars,text,createdAt:new Date().toISOString()});
-  localStorage.setItem(reviewKey(currentReviewTool),JSON.stringify(reviews));
-  document.getElementById("reviewText").value="";
-  setSelectedStars(0);msg.textContent="Thanks! Your review is saved on this device.";
-  renderReviews(currentReviewTool);
- }catch(e){msg.textContent="Could not save on this browser. Check your browser storage settings."}
+document.addEventListener("DOMContentLoaded",()=>{
+ const $=id=>document.getElementById(id);
+ const grid=$("grid"), search=$("search"), plan=$("plan");
+ const count=$("count"), recGoal=$("recommendGoal"), recPlan=$("recommendPlan"), recResults=$("recommendResults");
+ let activeCat="All", currentReviewTool=null, selectedStars=0;
+
+ function render(){
+  const q=(search.value||"").toLowerCase().trim();
+  const list=tools.map((t,i)=>({...t,index:i})).filter(t=>
+   (activeCat==="All"||t.cat===activeCat)&&
+   (plan.value==="All"||t.plan===plan.value)&&
+   (!q||[t.name,t.cat,t.desc,...t.tags].join(" ").toLowerCase().includes(q))
+  );
+  count.textContent=`Showing ${list.length} of ${tools.length} tools`;
+  grid.innerHTML=list.length?list.map(t=>`<article class="card"><div class="top"><div class="icon">${t.icon}</div><div><div class="name">${t.name}</div><div class="type">${t.cat} tools</div></div><span class="badge ${t.plan.toLowerCase()}">${t.plan}</span></div><p class="desc">${t.desc}</p><div class="tags">${t.tags.map(x=>`<span class="tagpill">${x}</span>`).join("")}</div><div class="actions"><a class="btn primary" href="${t.url}" target="_blank" rel="noopener noreferrer">Official website ↗</a><button class="btn" data-detail="${t.index}" type="button">Details</button></div></article>`).join(""):'<div class="empty">No matching tools found. Try another search or filter.</div>';
+ }
+ function reviewsFor(i){try{return JSON.parse(localStorage.getItem("aiverse_reviews_tool_"+i)||"[]")}catch(e){return []}}
+ function safeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ function renderReviews(i){
+  const rs=reviewsFor(i), avg=rs.length?(rs.reduce((a,r)=>a+Number(r.stars||0),0)/rs.length).toFixed(1):"—";
+  $("reviewAverage").textContent=avg==="—"?avg:"★ "+avg+"/5";
+  $("reviewCount").textContent=rs.length+(rs.length===1?" rating":" ratings");
+  $("reviewList").innerHTML=rs.slice(-4).reverse().map(r=>`<div class="review-item"><b>${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</b><div>${safeText(r.text||"Rating only")}</div></div>`).join("");
+ }
+ function setStars(n){selectedStars=n;document.querySelectorAll("#starPicker button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.star)<=n))}
+ function showDetails(i){
+  const t=tools[i]; if(!t)return; currentReviewTool=i; setStars(0);
+  $("reviewText").value=""; $("reviewMessage").textContent=""; renderReviews(i);
+  $("detailIcon").textContent=t.icon; $("detailName").textContent=t.name;
+  $("detailCategory").textContent=t.cat+" tools · "+t.plan; $("detailDescription").textContent=t.desc;
+  $("detailPlan").textContent="Listed plan type: "+t.plan+". This is a broad directory label, not a guarantee of current free access or included features.";
+  $("detailTags").textContent=t.tags.join(" · "); $("detailOfficial").href=t.url;
+  $("detailsModal").classList.add("open");
+ }
+ function closeDetails(){$("detailsModal").classList.remove("open")}
+ document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); activeCat=b.dataset.cat; render();
+ }));
+ search.addEventListener("input",render); plan.addEventListener("change",render);
+ $("searchBtn").addEventListener("click",render);
+ grid.addEventListener("click",e=>{const b=e.target.closest("[data-detail]");if(b)showDetails(Number(b.dataset.detail))});
+ $("closeDetails").addEventListener("click",closeDetails);
+ $("detailsModal").addEventListener("click",e=>{if(e.target.id==="detailsModal")closeDetails()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetails()});
+ document.querySelectorAll("#starPicker button").forEach(b=>b.addEventListener("click",()=>setStars(Number(b.dataset.star))));
+ $("submitReview").addEventListener("click",()=>{
+  const msg=$("reviewMessage"); if(currentReviewTool===null)return;
+  if(!selectedStars){msg.textContent="Please select a star rating first.";return}
+  const text=$("reviewText").value.trim();
+  try{const rs=reviewsFor(currentReviewTool);rs.push({stars:selectedStars,text,createdAt:new Date().toISOString()});localStorage.setItem("aiverse_reviews_tool_"+currentReviewTool,JSON.stringify(rs));$("reviewText").value="";setStars(0);msg.textContent="Thanks! Your review is saved on this device.";renderReviews(currentReviewTool)}
+  catch(e){msg.textContent="Could not save on this browser. Check browser storage settings."}
+ });
+ $("recommendBtn").addEventListener("click",()=>{
+  const goal=recGoal.value, preferred=recPlan.value;
+  if(goal==="All"){recResults.innerHTML='<div class="empty">Please choose what you want to create first.</div>';return}
+  let matches=tools.filter(t=>t.cat===goal);
+  if(preferred==="Free")matches=matches.filter(t=>t.plan==="Free");
+  if(preferred==="Freemium")matches=matches.filter(t=>t.plan==="Free"||t.plan==="Freemium");
+  if(preferred==="Paid")matches=matches.filter(t=>t.plan==="Paid");
+  matches=matches.slice(0,4);
+  recResults.innerHTML=matches.length?matches.map(t=>`<article class="recommend-card"><b>${t.icon} ${t.name}</b><p>${t.desc}</p><a href="${t.url}" target="_blank" rel="noopener noreferrer">Official website ↗</a></article>`).join(""):'<div class="empty">No matching tools for this plan preference. Try “Any plan”.</div>';
+ });
+ render();
 });
-
-function showDetails(i){const t=tools[i];currentReviewTool=i;setSelectedStars(0);document.getElementById('reviewText').value='';document.getElementById('reviewMessage').textContent='';renderReviews(i);document.getElementById("detailIcon").textContent=t.icon;document.getElementById("detailName").textContent=t.name;document.getElementById("detailCategory").textContent=t.cat+" tools · "+t.plan;document.getElementById("detailDescription").textContent=t.desc;document.getElementById("detailPlan").textContent="Listed plan type: "+t.plan+". This is a broad directory label, not a guarantee of current free access or included features.";document.getElementById("detailTags").textContent=t.tags.join(" · ");document.getElementById("detailOfficial").href=t.url;document.getElementById("detailsModal").classList.add("open")}
-function closeDetails(){document.getElementById("detailsModal").classList.remove("open")}
-function render(){const q=search.value.toLowerCase().trim(),list=tools.map((t,i)=>({...t,index:i})).filter(t=>(activeCat==="All"||t.cat===activeCat)&&(plan.value==="All"||t.plan===plan.value)&&(!q||[t.name,t.cat,t.desc,...t.tags].join(" ").toLowerCase().includes(q)));document.getElementById("count").textContent=`Showing ${list.length} of ${tools.length} tools`;grid.innerHTML=list.length?list.map(t=>`<article class="card"><div class="top"><div class="icon">${t.icon}</div><div><div class="name">${t.name}</div><div class="type">${t.cat} tools</div></div><span class="badge ${t.plan.toLowerCase()}">${t.plan}</span></div><p class="desc">${t.desc}</p><div class="tags">${t.tags.map(x=>`<span class="
+</script></body></html>
