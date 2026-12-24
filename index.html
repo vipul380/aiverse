@@ -41,6 +41,15 @@ header{max-width:1180px;margin:auto;padding:24px 20px 12px;display:flex;align-it
 .compare-controls select{flex:1;min-width:180px}.compare-controls button{background:var(--accent);border:0;color:white;font-weight:700;cursor:pointer}
 .compare-output{overflow-x:auto;margin-top:16px}.compare-table{width:100%;border-collapse:collapse;min-width:460px;background:#0d1426;border-radius:12px;overflow:hidden}
 .compare-table th,.compare-table td{padding:12px;text-align:left;border:1px solid var(--line);vertical-align:top}.compare-table th{background:#151f36}.compare-note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+
+.tracker-box{max-width:1180px;margin:0 auto 30px;padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,#151f36,#11182b)}
+.tracker-box h2{margin:0 0 8px;font-size:22px}.tracker-box>p{color:var(--muted);margin:0 0 16px;line-height:1.5}
+.tracker-controls{display:flex;gap:10px;flex-wrap:wrap}.tracker-controls select,.tracker-controls button{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1426;color:var(--text);font:inherit}
+.tracker-controls select{flex:1;min-width:200px}.tracker-controls button{background:var(--accent);border:0;color:white;font-weight:700;cursor:pointer}
+.tracker-table-wrap{overflow-x:auto;margin-top:16px}.tracker-table{width:100%;border-collapse:collapse;min-width:580px;background:#0d1426;border-radius:12px;overflow:hidden}
+.tracker-table th,.tracker-table td{padding:12px;text-align:left;border:1px solid var(--line);vertical-align:top}.tracker-table th{background:#151f36}
+.tracker-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#40351d;color:#ffd98a;font-size:12px;font-weight:700}
+.tracker-note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
 </style></head><body>
 <header><div><div class="logo">AI<span>Verse</span></div><div class="tag">Discover. Compare. Create.</div></div><div class="tag">AI tools directory · Early preview</div></header>
 <section class="hero"><div class="eyebrow">Find the right AI tool</div><h1>Explore AI tools.<br><span style="color:var(--accent2)">Create more.</span></h1><p>Discover tools for video, images, writing, audio and coding. Compare categories and visit each tool's official website before signing up.</p><div class="searchbox"><input id="search" type="search" placeholder="Search AI tools or features…" aria-label="Search tools"><button id="searchBtn">Search</button></div></section>
@@ -70,6 +79,17 @@ header{max-width:1180px;margin:auto;padding:24px 20px 12px;display:flex;align-it
 </div>
 <div id="compareOutput" class="compare-output" aria-live="polite"></div>
 <div class="compare-note">Note: This comparison uses information currently listed in AIVerse. Exact prices, free credits, video limits, resolution and watermark rules are not yet verified and may change. Check each tool's official website for current details.</div>
+</section>
+
+<section class="tracker-box" aria-labelledby="trackerHeading">
+<h2 id="trackerHeading">🎟️ Free Credits & Usage Tracker</h2>
+<p>Check the free-plan details of AI tools in one place. Select a tool to see which details still need official verification.</p>
+<div class="tracker-controls">
+<select id="trackerTool" aria-label="Choose an AI tool"></select>
+<button type="button" id="trackerCheck">Show usage details</button>
+</div>
+<div id="trackerOutput" class="tracker-table-wrap" aria-live="polite"></div>
+<div class="tracker-note">Accuracy note: Free credits, daily/monthly limits, video duration, resolution and watermark rules can change by region and plan. Values are marked “Not verified” until checked against the tool's official pricing or help page. Always confirm before relying on them.</div>
 </section>
 <div class="section-title"><h2>Explore AI tools</h2><small id="count">Showing tools</small></div><div class="grid" id="grid"></div><div class="note"><strong>Important:</strong> Plan availability, free credits, usage limits, prices and features can change by country and over time. This preview does not promise that a tool is permanently free. Always check the official website for current terms before paying.</div></main>
 <footer>© 2026 AIVerse · Independent discovery directory · Not affiliated with listed tools</footer>
@@ -196,6 +216,18 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  $("compareBtn").addEventListener("click",compareTools);
  fillCompareSelects();
+
+
+ const trackerSelect=$("trackerTool");
+ trackerSelect.innerHTML=tools.map((t,i)=>`<option value="${i}">${t.name} (${t.cat})</option>`).join("");
+ function showTracker(){
+  const t=tools[Number(trackerSelect.value)], out=$("trackerOutput");
+  if(!t)return;
+  const rows=[["Plan category",t.plan],["Free credits","Not verified"],["Daily / monthly usage limit","Not verified"],["Video duration / resolution","Not applicable or not verified"],["Watermark on free plan","Not verified"],["Last verified","Not yet verified"]];
+  out.innerHTML=`<table class="tracker-table"><thead><tr><th>Usage detail</th><th>${t.icon} ${t.name}</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]==="Not verified"||r[1]==="Not yet verified"?`<span class="tracker-status">${r[1]}</span>`:r[1]}</td></tr>`).join("")}<tr><th>Official source</th><td><a href="${t.url}" target="_blank" rel="noopener noreferrer">Open official website ↗</a></td></tr></tbody></table>`;
+ }
+ $("trackerCheck").addEventListener("click",showTracker);
+ showTracker();
 
  render();
 });
