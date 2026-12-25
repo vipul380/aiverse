@@ -50,6 +50,15 @@ header{max-width:1180px;margin:auto;padding:24px 20px 12px;display:flex;align-it
 .tracker-table th,.tracker-table td{padding:12px;text-align:left;border:1px solid var(--line);vertical-align:top}.tracker-table th{background:#151f36}
 .tracker-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#40351d;color:#ffd98a;font-size:12px;font-weight:700}
 .tracker-note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+
+.admin-box{max-width:1180px;margin:0 auto 30px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#121b30}
+.admin-box h2{margin:0 0 8px}.admin-box p,.admin-note{color:var(--muted);line-height:1.5}
+.admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px}
+.admin-form input,.admin-form select,.admin-form textarea{padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1426;color:var(--text);font:inherit}
+.admin-form textarea{grid-column:1/-1;min-height:70px}
+.admin-box button{padding:10px 13px;border:0;border-radius:9px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+.admin-list{display:grid;gap:8px;margin-top:14px}.admin-row{display:flex;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px}
+.admin-row small{color:var(--muted)}.admin-row button{margin-left:5px}
 </style></head><body>
 <header><div><div class="logo">AI<span>Verse</span></div><div class="tag">Discover. Compare. Create.</div></div><div class="tag">AI tools directory · Early preview</div></header>
 <section class="hero"><div class="eyebrow">Find the right AI tool</div><h1>Explore AI tools.<br><span style="color:var(--accent2)">Create more.</span></h1><p>Discover tools for video, images, writing, audio and coding. Compare categories and visit each tool's official website before signing up.</p><div class="searchbox"><input id="search" type="search" placeholder="Search AI tools or features…" aria-label="Search tools"><button id="searchBtn">Search</button></div></section>
@@ -91,6 +100,27 @@ header{max-width:1180px;margin:auto;padding:24px 20px 12px;display:flex;align-it
 <div id="trackerOutput" class="tracker-table-wrap" aria-live="polite"></div>
 <div class="tracker-note">Accuracy note: Free credits, daily/monthly limits, video duration, resolution and watermark rules can change by region and plan. Values are marked “Not verified” until checked against the tool's official pricing or help page. Always confirm before relying on them.</div>
 </section>
+
+<section class="admin-box">
+<h2>🛠️ AIVerse Admin Dashboard</h2>
+<p>Add, edit or delete tools in this browser's local directory.</p>
+<button type="button" id="adminToggle">Open Admin Panel</button>
+<button type="button" id="adminExport">Export tools JSON</button>
+<div id="adminPanel" hidden>
+<form id="adminForm" class="admin-form">
+<input id="aName" placeholder="Tool name" required maxlength="60">
+<select id="aCat"><option>Video</option><option>Image</option><option>Writing</option><option>Audio</option><option>Coding</option></select>
+<select id="aPlan"><option>Free</option><option selected>Freemium</option><option>Paid</option></select>
+<input id="aIcon" placeholder="Emoji icon">
+<input id="aUrl" type="url" placeholder="https://official-website.com" required>
+<textarea id="aDesc" placeholder="Short description" required maxlength="300"></textarea>
+<input id="aTags" placeholder="Tags separated by commas">
+<button id="aSave" type="submit">Add tool</button>
+<button id="aCancel" type="button" hidden>Cancel edit</button>
+</form><div id="adminList" class="admin-list"></div>
+</div>
+<p class="admin-note">Important: This starter panel saves changes only in this browser. It does not publish changes for other visitors and has no secure admin login. Shared publishing requires a database and authentication.</p>
+</section>
 <div class="section-title"><h2>Explore AI tools</h2><small id="count">Showing tools</small></div><div class="grid" id="grid"></div><div class="note"><strong>Important:</strong> Plan availability, free credits, usage limits, prices and features can change by country and over time. This preview does not promise that a tool is permanently free. Always check the official website for current terms before paying.</div></main>
 <footer>© 2026 AIVerse · Independent discovery directory · Not affiliated with listed tools</footer>
 <div class="modal-backdrop" id="detailsModal" role="dialog" aria-modal="true" aria-labelledby="detailName"><div class="modal"><div class="modal-head"><div class="icon" id="detailIcon">✨</div><div><h2 id="detailName">Tool details</h2><div class="type" id="detailCategory"></div></div><button class="modal-close" id="closeDetails" aria-label="Close">×</button></div><p id="detailDescription"></p><h3>Plan overview</h3><p id="detailPlan"></p><h3>Free credits and usage limits</h3><p>Exact credits, daily/monthly limits and regional availability are not verified in this preview. Check the official website for the latest details.</p><h3>What to consider</h3><ul><li><strong>Potential advantage:</strong> Its listed features may be useful for the tasks shown in the tags.</li><li><strong>Check before using:</strong> Review current plan limits, output quality, privacy terms and commercial-use rules.</li></ul><h3>Explore features</h3><p id="detailTags"></p>
@@ -109,7 +139,7 @@ header{max-width:1180px;margin:auto;padding:24px 20px 12px;display:flex;align-it
 
 <a id="detailOfficial" href="#" target="_blank" rel="noopener noreferrer">Visit official website ↗</a></div></div>
 <script>
-const tools=[
+let tools=[
 ["Runway","Video","Freemium","🎬","AI-powered video creation and editing tools for creative projects.",["Text to video","Video editing"],"https://runwayml.com"],
 ["Pika","Video","Freemium","🎞️","Create and transform short videos with generative AI features.",["Text to video","Image to video"],"https://pika.art"],
 ["Adobe Firefly","Video","Freemium","✨","Generative AI features for creative images, design and video workflows.",["Creative suite","Generative AI"],"https://www.adobe.com/products/firefly.html"],
@@ -216,6 +246,31 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  $("compareBtn").addEventListener("click",compareTools);
  fillCompareSelects();
+
+ const originalAdminTools=tools.map(t=>({...t,tags:[...t.tags]}));
+ const adminStorageKey="aiverse_admin_tools";
+ let adminEditing=null;
+ try{const saved=JSON.parse(localStorage.getItem(adminStorageKey)||"null");if(Array.isArray(saved)&&saved.length)tools=saved;}catch(e){}
+ const adminFields=["aName","aCat","aPlan","aIcon","aUrl","aDesc","aTags"];
+ function adminList(){
+  $("adminList").innerHTML=tools.map((t,i)=>`<div class="admin-row"><div><b>${safeText(t.icon||"🤖")} ${safeText(t.name)}</b><br><small>${safeText(t.cat)} · ${safeText(t.plan)}</small></div><div><button type="button" data-aedit="${i}">Edit</button><button type="button" data-adel="${i}">Delete</button></div></div>`).join("");
+ }
+ function adminResetForm(){adminEditing=null;$("adminForm").reset();$("aSave").textContent="Add tool";$("aCancel").hidden=true;}
+ $("adminToggle").addEventListener("click",()=>{$("adminPanel").hidden=!$("adminPanel").hidden;$("adminToggle").textContent=$("adminPanel").hidden?"Open Admin Panel":"Close Admin Panel";if(!$("adminPanel").hidden)adminList();});
+ $("adminForm").addEventListener("submit",e=>{
+  e.preventDefault();const url=$("aUrl").value.trim();if(!/^https:\/\/.+/i.test(url)){alert("Use an official URL beginning with https://");return;}
+  const item={name:$("aName").value.trim(),cat:$("aCat").value,plan:$("aPlan").value,icon:$("aIcon").value.trim()||"🤖",url,desc:$("aDesc").value.trim(),tags:$("aTags").value.split(",").map(x=>x.trim()).filter(Boolean)};
+  if(adminEditing===null)tools.push(item);else tools[adminEditing]=item;
+  localStorage.setItem(adminStorageKey,JSON.stringify(tools));adminResetForm();adminList();render();fillCompareSelects();trackerSelect.innerHTML=tools.map((t,i)=>`<option value="${i}">${t.name} (${t.cat})</option>`).join("");showTracker();
+ });
+ $("aCancel").addEventListener("click",adminResetForm);
+ $("adminList").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-aedit]"),de=e.target.closest("[data-adel]");
+  if(ed){adminEditing=Number(ed.dataset.aedit);const t=tools[adminEditing];$("aName").value=t.name;$("aCat").value=t.cat;$("aPlan").value=t.plan;$("aIcon").value=t.icon;$("aUrl").value=t.url;$("aDesc").value=t.desc;$("aTags").value=(t.tags||[]).join(", ");$("aSave").textContent="Save changes";$("aCancel").hidden=false;}
+  if(de){const i=Number(de.dataset.adel);if(confirm("Delete this tool from this browser?")){tools.splice(i,1);localStorage.setItem(adminStorageKey,JSON.stringify(tools));adminList();render();fillCompareSelects();trackerSelect.innerHTML=tools.map((t,j)=>`<option value="${j}">${t.name} (${t.cat})</option>`).join("");showTracker();}}
+ });
+ $("adminExport").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(tools,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="aiverse-tools.json";a.click();URL.revokeObjectURL(a.href);});
+
 
 
  const trackerSelect=$("trackerTool");
